@@ -1,0 +1,231 @@
+esphome:
+  name: oil-tank-sensor
+  friendly_name: Oil Tank Sensor
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+# Enable logging
+logger:
+  level: DEBUG
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret oil_api_encryption_key
+
+ota:
+  platform: esphome
+  password: !secret oil_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Oil-Tank-Sensor"
+    password: "oiltank123"
+
+captive_portal:
+
+# Web server for standalone viewing
+web_server:
+  port: 80
+  version: 3
+
+# JSN-SR04T Ultrasonic Sensor
+# Wiring:
+#   VCC  -> 5V (or 3.3V if your module supports it)
+#   GND  -> GND
+#   TRIG -> GPIO 5
+#   ECHO -> GPIO 18
+
+sensor:
+  # Raw distance measurement from sensor
+  - platform: ultrasonic
+    trigger_pin: GPIO5
+    echo_pin: GPIO18
+    name: "Oil Level Distance"
+    id: oil_distance
+    update_interval: 30min
+    unit_of_measurement: "in"
+    accuracy_decimals: 1
+    pulse_time: 20us
+    filters:
+      # Convert meters to inches
+      - multiply: 39.3701
+      # Hardware offset correction.
+      # Recalibrated 4/13/26 from a manual stick reading:
+      # oil was ~35" below top of tank, so sensor-to-oil should be ~38"
+      # (3" sensor standoff + 35" ullage).
+      # This produced a +29.5" correction for the current raw sensor reading.
+      - offset: 29.5
+      # Clamp to corrected distance range:
+      #   min 3"  = full tank (sensor face is 3" above tank top)
+      #   max 47" = empty tank (3" above top + 44" tank height)
+      - clamp:
+          min_value: 3
+          max_value: 47
+    # When distance updates, trigger recalculation of all dependent sensors
+    on_value:
+      then:
+        - component.update: oil_gallons
+        - component.update: oil_percent
+        - component.update: oil_days_remaining
+        - component.update: oil_status
+
+  # Calculated oil level in gallons
+  # Tank: 275 gallon obround, 27"W x 44"H x 60"L
+  #
+  # Physical geometry (measured 2/18/26):
+  #   Sensor face: 3" above tank top (4" pipe, ~1" consumed by threaded fitting)
+  #   Tank height: 44"
+  #   Corrected distance range: 3" (full) to 47" (empty = 3" + 44")
+  #
+  # The configured offset filter above corrects the raw sensor reading to true distance.
+  # 'distance' in this lambda is already the corrected value.
+  #
+  # oil_height (from tank bottom) = 47" - corrected_distance
+  # gallons use an obround cross-section model scaled to the tank's nominal 275 gal.
+  - platform: template
+    name: "Oil Level Gallons"
+    id: oil_gallons
+    unit_of_measurement: "gal"
+    accuracy_decimals: 0
+    icon: "mdi:oil"
+    update_interval: never
+    lambda: |-
+      float distance = id(oil_distance).state;
+      if (isnan(distance)) return NAN;
+
+      const float tank_width = 27.0f;
+      const float tank_height = 44.0f;
+      const float tank_length = 60.0f;
+      const float tank_capacity = 275.0f;
+      const float radius = tank_width / 2.0f;
+      const float straight_height = tank_height - tank_width;
+      const float pi = 3.14159265f;
+
+      // distance is already offset-corrected (raw + configured offset).
+      float oil_height = 47.0f - distance;
+
+      if (oil_height < 0.0f) oil_height = 0.0f;
+      if (oil_height > tank_height) oil_height = tank_height;
+
+      auto circular_segment_area = [&](float segment_height) {
+        if (segment_height <= 0.0f) return 0.0f;
+        if (segment_height >= radius) return 0.5f * pi * radius * radius;
+
+        float term = 2.0f * radius * segment_height - segment_height * segment_height;
+        if (term < 0.0f) term = 0.0f;
+
+        return radius * radius * acosf((radius - segment_height) / radius)
+          - (radius - segment_height) * sqrtf(term);
+      };
+
+      float filled_area = 0.0f;
+
+      if (oil_height <= radius) {
+        filled_area = circular_segment_area(oil_height);
+      } else if (oil_height <= (radius + straight_height)) {
+        filled_area = (0.5f * pi * radius * radius) + tank_width * (oil_height - radius);
+      } else {
+        float top_segment_height = oil_height - radius - straight_height;
+        filled_area = (0.5f * pi * radius * radius)
+          + tank_width * straight_height
+          + circular_segment_area(top_segment_height);
+      }
+
+      float total_area = tank_width * straight_height + pi * radius * radius;
+      if (total_area <= 0.0f || tank_length <= 0.0f) return NAN;
+
+      float fill_ratio = filled_area / total_area;
+      if (fill_ratio < 0.0f) fill_ratio = 0.0f;
+      if (fill_ratio > 1.0f) fill_ratio = 1.0f;
+
+      float gallons = fill_ratio * tank_capacity;
+
+      return gallons;
+
+  # Oil level as percentage
+  - platform: template
+    name: "Oil Level Percent"
+    id: oil_percent
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    icon: "mdi:gauge"
+    update_interval: never
+    lambda: |-
+      float gallons = id(oil_gallons).state;
+      if (isnan(gallons)) return NAN;
+      return (gallons / 275.0) * 100.0;
+
+  # Estimated days until empty (based on typical usage)
+  # Adjust daily_usage based on your actual consumption
+  - platform: template
+    name: "Oil Days Remaining"
+    id: oil_days_remaining
+    unit_of_measurement: "days"
+    accuracy_decimals: 0
+    icon: "mdi:calendar-clock"
+    update_interval: never
+    lambda: |-
+      float gallons = id(oil_gallons).state;
+      if (isnan(gallons)) return NAN;
+
+      // Estimated daily usage in gallons (adjust for your home)
+      // Typical: 2-5 gallons/day in heating season, less in summer
+      const float daily_usage = 3.0;
+
+      return gallons / daily_usage;
+
+  # WiFi signal strength
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+
+# Binary sensor for low oil warning
+binary_sensor:
+  - platform: template
+    name: "Oil Level Low"
+    id: oil_low
+    icon: "mdi:alert"
+    lambda: |-
+      float gallons = id(oil_gallons).state;
+      if (isnan(gallons)) return false;
+      // Alert when below 50 gallons (~18%)
+      return gallons < 50;
+
+# Button to manually trigger a reading
+button:
+  - platform: template
+    name: "Update Oil Level"
+    icon: "mdi:refresh"
+    on_press:
+      - component.update: oil_distance
+      - delay: 2s
+      - component.update: oil_gallons
+      - component.update: oil_percent
+      - component.update: oil_days_remaining
+
+# Text sensor for status
+text_sensor:
+  - platform: template
+    name: "Oil Status"
+    id: oil_status
+    icon: "mdi:information"
+    update_interval: never
+    lambda: |-
+      float pct = id(oil_percent).state;
+      if (isnan(pct)) return {"Unknown"};
+      if (pct < 15) return {"CRITICAL - Order Now!"};
+      if (pct < 25) return {"Low - Schedule Delivery"};
+      if (pct < 50) return {"Moderate"};
+      return {"Good"};
+
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
