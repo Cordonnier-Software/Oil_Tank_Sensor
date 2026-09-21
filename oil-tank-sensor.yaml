@@ -36,32 +36,36 @@ web_server:
   port: 80
   version: 3
 
-# JSN-SR04T Ultrasonic Sensor
+# A02YYUW Waterproof Ultrasonic Sensor (UART)
+# Switched from JSN-SR04T (issue #1): the JSN-SR04T's wide beam angle was
+# picking up false reflections off the tank walls/fittings, corrupting
+# readings. The A02YYUW has a narrower beam and a shorter minimum range,
+# which suits the tighter, obstructed interior of an oil tank better.
 # Wiring:
-#   VCC  -> 5V (or 3.3V if your module supports it)
-#   GND  -> GND
-#   TRIG -> GPIO 5
-#   ECHO -> GPIO 18
+#   VCC -> 5V
+#   GND -> GND
+#   TX  -> GPIO 18 (sensor TX into ESP32 RX)
+#   RX  -> GPIO 5  (ESP32 TX into sensor RX)
+uart:
+  tx_pin: GPIO5
+  rx_pin: GPIO18
+  baud_rate: 9600
 
 sensor:
   # Raw distance measurement from sensor
-  - platform: ultrasonic
-    trigger_pin: GPIO5
-    echo_pin: GPIO18
+  - platform: a02yyuw
     name: "Oil Level Distance"
     id: oil_distance
     update_interval: 30min
     unit_of_measurement: "in"
     accuracy_decimals: 1
-    pulse_time: 20us
     filters:
-      # Convert meters to inches
-      - multiply: 39.3701
+      # A02YYUW reports distance in mm; convert to inches
+      - multiply: 0.0393701
       # Hardware offset correction.
-      # Recalibrated 4/13/26 from a manual stick reading:
-      # oil was ~35" below top of tank, so sensor-to-oil should be ~38"
-      # (3" sensor standoff + 35" ullage).
-      # This produced a +29.5" correction for the current raw sensor reading.
+      # NOTE: recalibrate against a manual stick reading after swapping
+      # sensors - the A02YYUW's reference point differs from the JSN-SR04T's,
+      # so the old +29.5" offset from 4/13/26 no longer applies as-is.
       - offset: 29.5
       # Clamp to corrected distance range:
       #   min 3"  = full tank (sensor face is 3" above tank top)
