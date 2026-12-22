@@ -71,12 +71,12 @@ sensor:
       # NOTE: calibrate against a manual stick reading. The old +29.5" offset
       # (4/13/26) belonged to the JSN-SR04T and does not apply to this sensor.
       - offset: 0.0
-      # Clamp to corrected distance range:
-      #   min 3"  = full tank (sensor face is 3" above tank top)
-      #   max 47" = empty tank (3" above top + 44" tank height)
-      - clamp:
-          min_value: 3
-          max_value: 47
+      # Clamp to corrected distance range (3" = full, 47" = empty).
+      # A failed reading is NaN and must stay NaN: the built-in clamp filter
+      # would turn it into 3" and report a full tank.
+      - lambda: |-
+          if (std::isnan(x)) return NAN;
+          return std::min(std::max(x, 3.0f), 47.0f);
     # When distance updates, trigger recalculation of all dependent sensors
     on_value:
       then:
@@ -203,7 +203,7 @@ binary_sensor:
     icon: "mdi:alert"
     lambda: |-
       float gallons = id(oil_gallons).state;
-      if (isnan(gallons)) return false;
+      if (isnan(gallons)) return {};  // no reading: do not report "not low"
       // Alert when below 50 gallons (~18%)
       return gallons < 50;
 
