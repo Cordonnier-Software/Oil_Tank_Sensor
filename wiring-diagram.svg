@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1080" viewBox="0 0 1240 1080" font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1240" height="1080" fill="#ffffff"/>
+
+<!-- Title -->
+<text x="40" y="34" font-size="24" font-weight="bold" fill="#111">Oil Tank Sensor — ESP32 → TOF400C (VL53L1X)</text>
+<text x="40" y="56" font-size="14" fill="#555">Bench-verified Dec 21, 2026. POWER OFF while wiring. Wire by pin label, never by wire colour. Config: oil-tank-sensor.yaml</text>
+
+<!-- Rails -->
+<rect x="40" y="84" width="1160" height="14" fill="#d43a2f"/>
+<text x="40" y="78" font-size="14" font-weight="bold" fill="#d43a2f">3V3 RAIL</text>
+<rect x="40" y="124" width="470" height="14" fill="#2456a6"/>
+<rect x="530" y="124" width="670" height="14" fill="#2456a6"/>
+<text x="1120" y="118" font-size="14" font-weight="bold" fill="#2456a6">GND RAIL</text>
+<path d="M 510 138 A 12 12 0 0 1 534 138" fill="none" stroke="#2456a6" stroke-width="3"/>
+
+<!-- ESP32 -->
+<rect x="80" y="190" width="300" height="230" fill="#eef4fb" stroke="#2456a6" stroke-width="2" rx="6"/>
+<text x="96" y="218" font-size="16" font-weight="bold" fill="#111">ESP32 dev board</text>
+<text x="96" y="238" font-size="12" fill="#555">esp32dev · USB-C · silkscreen labels in bold</text>
+<line x1="130" y1="190" x2="130" y2="98" stroke="#d43a2f" stroke-width="3"/>
+<circle cx="130" cy="190" r="4" fill="#d43a2f"/>
+<text x="112" y="182" font-size="13" font-weight="bold" fill="#111">3V3</text>
+<line x1="210" y1="190" x2="210" y2="138" stroke="#2456a6" stroke-width="3"/>
+<circle cx="210" cy="190" r="4" fill="#2456a6"/>
+<text x="190" y="182" font-size="13" font-weight="bold" fill="#111">GND</text>
+<text x="286" y="286" font-size="13" font-weight="bold" fill="#111">GPIO21 · SDA</text>
+<text x="286" y="326" font-size="13" font-weight="bold" fill="#111">GPIO22 · SCL</text>
+<circle cx="380" cy="280" r="4" fill="#e67e22"/>
+<circle cx="380" cy="320" r="4" fill="#c9a227"/>
+<text x="96" y="366" font-size="12" fill="#555">I2C in ESPHome: sda GPIO21, scl GPIO22,</text>
+<text x="96" y="382" font-size="12" fill="#555">scan: true — log should find 0x29</text>
+<text x="96" y="406" font-size="12" fill="#555">Power for bench / build: USB-C</text>
+<line x1="230" y1="420" x2="230" y2="470" stroke="#111" stroke-width="2.5"/>
+<rect x="80" y="470" width="300" height="52" fill="#f2f2f2" stroke="#999" stroke-width="1.5" rx="6"/>
+<text x="96" y="492" font-size="14" font-weight="bold" fill="#111">USB-C power</text>
+<text x="96" y="510" font-size="12" fill="#333">No other supply in the bench build</text>
+
+<!-- Signal wires ESP32 -> sensor -->
+<line x1="380" y1="280" x2="700" y2="280" stroke="#e67e22" stroke-width="2.5"/>
+<text x="540" y="268" font-size="12" font-weight="bold" fill="#e67e22" text-anchor="middle">SDA</text>
+<line x1="380" y1="320" x2="700" y2="320" stroke="#c9a227" stroke-width="2.5"/>
+<text x="540" y="308" font-size="12" font-weight="bold" fill="#c9a227" text-anchor="middle">SCL</text>
+<text x="540" y="366" font-size="12" fill="#555" text-anchor="middle">Straight across — SDA to SDA, SCL to SCL.</text>
+<text x="540" y="382" font-size="12" fill="#555" text-anchor="middle">Swapped = no device found, but does no damage.</text>
+
+<!-- TOF400C -->
+<rect x="700" y="190" width="300" height="230" fill="#fdf1ec" stroke="#c2512c" stroke-width="2" rx="6"/>
+<text x="716" y="218" font-size="16" font-weight="bold" fill="#111">TOF400C (VL53L1X)</text>
+<text x="716" y="238" font-size="12" fill="#555">Laser ToF · I2C address 0x29 · distance_mode: long</text>
+<line x1="750" y1="190" x2="750" y2="98" stroke="#d43a2f" stroke-width="3"/>
+<circle cx="750" cy="190" r="4" fill="#d43a2f"/>
+<text x="732" y="182" font-size="13" font-weight="bold" fill="#111">VIN</text>
+<line x1="830" y1="190" x2="830" y2="138" stroke="#2456a6" stroke-width="3"/>
+<circle cx="830" cy="190" r="4" fill="#2456a6"/>
+<text x="810" y="182" font-size="13" font-weight="bold" fill="#111">GND</text>
+<line x1="910" y1="190" x2="910" y2="98" stroke="#d43a2f" stroke-width="3"/>
+<circle cx="910" cy="190" r="4" fill="#d43a2f"/>
+<text x="884" y="182" font-size="13" font-weight="bold" fill="#111">SHUT</text>
+<text x="716" y="286" font-size="13" font-weight="bold" fill="#111">SDA</text>
+<text x="716" y="326" font-size="13" font-weight="bold" fill="#111">SCL</text>
+<circle cx="700" cy="280" r="4" fill="#e67e22"/>
+<circle cx="700" cy="320" r="4" fill="#c9a227"/>
+<text x="716" y="366" font-size="12" fill="#b00">SHUT (XSHUT) MUST go to 3V3 — floating or low</text>
+<text x="716" y="382" font-size="12" fill="#b00">holds the chip in reset: no ACK, no 0x29, not found</text>
+<text x="716" y="406" font-size="12" fill="#555">INT: NOT connected — leave it empty</text>
+
+<!-- Pin order note -->
+<rect x="80" y="548" width="620" height="76" fill="#fdf6e3" stroke="#999" stroke-width="1.5" rx="6"/>
+<text x="96" y="574" font-size="14" font-weight="bold" fill="#111">Module pin order (labelled edge, top → bottom)</text>
+<text x="96" y="596" font-size="13" fill="#333">VIN · GND · SDA · SCL · INT · SHUT — wire by this label list, not by position guess</text>
+<text x="96" y="614" font-size="12" fill="#b00">Solder the header pins to the module. Unsoldered headers = intermittent or no I2C detection.</text>
+
+<!-- Tank mount inset -->
+<rect x="740" y="548" width="460" height="296" fill="#eef7ee" stroke="#3d7a3d" stroke-width="2" rx="6"/>
+<text x="756" y="574" font-size="15" font-weight="bold" fill="#111">TANK MOUNT — as configured in the YAML</text>
+<rect x="920" y="592" width="100" height="18" fill="#333"/>
+<text x="970" y="586" font-size="11" fill="#333" text-anchor="middle">sensor, face down</text>
+<rect x="950" y="610" width="40" height="26" fill="#bbb" stroke="#777"/>
+<text x="1030" y="628" font-size="11" fill="#333">4&#8243; pipe, ~1&#8243; in fitting</text>
+<path d="M 970 636 L 970 742" stroke="#c2512c" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="970,742 964,730 976,730" fill="#c2512c"/>
+<rect x="880" y="660" width="210" height="140" fill="#dcebf7" stroke="#2456a6" stroke-width="2"/>
+<line x1="880" y1="700" x2="1090" y2="700" stroke="#c2512c" stroke-width="2.5"/>
+<text x="1098" y="704" font-size="11" fill="#c2512c">oil surface</text>
+<text x="756" y="652" font-size="12" fill="#333">Face 3&#8243; above tank top</text>
+<text x="756" y="724" font-size="12" fill="#333">Distance: 3&#8243; = FULL</text>
+<text x="756" y="742" font-size="12" fill="#333">47&#8243; = EMPTY</text>
+<text x="756" y="770" font-size="12" fill="#333">Tank: 275 gal obround</text>
+<text x="756" y="788" font-size="12" fill="#333">27&#8243;W × 44&#8243;H × 60&#8243;L</text>
+<text x="756" y="806" font-size="12" fill="#333">Point straight down, clear</text>
+<text x="756" y="822" font-size="12" fill="#333">of the fitting walls</text>
+
+<!-- Notes -->
+<text x="40" y="668" font-size="16" font-weight="bold" fill="#111">Before power</text>
+<text x="40" y="694" font-size="13" fill="#333">• SHUT tied to 3V3 (above) — this was one of the two Dec 21 “not found” faults</text>
+<text x="40" y="716" font-size="13" fill="#333">• Header pins soldered to the module — this was the other one (“Found no devices” / boot timeout)</text>
+<text x="40" y="738" font-size="13" fill="#333">• Only 5 wires do anything: VIN, GND, SDA, SCL, SHUT. INT stays empty.</text>
+<text x="40" y="760" font-size="13" fill="#333">• VIN is 3V3 from the ESP32 — not 5V, not VIN on the ESP32</text>
+
+<text x="40" y="800" font-size="16" font-weight="bold" fill="#111">First power-up checks</text>
+<text x="40" y="826" font-size="13" fill="#333">1. ESPHome log: I2C scan finds a device at 0x29, and distance readings start</text>
+<text x="40" y="844" font-size="13" fill="#333">    (30-min interval; use the “Update Oil Level” button to force one)</text>
+<text x="40" y="866" font-size="13" fill="#333">2. Bench: move a card toward the lens — distance must track smoothly down to a few inches</text>
+<text x="40" y="888" font-size="13" fill="#333">3. After mounting: compare HA gallons / % against the physical gauge, then stick the tank</text>
+<text x="40" y="906" font-size="13" fill="#333">    and set the offset — it is 0.0 until calibrated</text>
+<text x="40" y="928" font-size="13" fill="#333">4. The old +29.5&#8243; JSN-SR04T offset does NOT apply to this sensor — do not carry it over</text>
+<text x="40" y="950" font-size="13" fill="#333">5. Readings are clamped in the YAML to 3–47&#8243; — pinned at an end means out-of-range</text>
+
+<text x="40" y="990" font-size="12" fill="#777">As-built reference — Oil Tank Sensor rebuild, bench-verified working Dec 21, 2026; tank mount Dec 22, 2026. Source config: github.com/Cordonnier-Software/Oil_Tank_Sensor, oil-tank-sensor.yaml</text>
+<text x="40" y="1010" font-size="12" fill="#777">Still open after mounting: offset calibration against a stick reading, and long-term oil-vapour / lens-fouling behaviour.</text>
+</svg>
