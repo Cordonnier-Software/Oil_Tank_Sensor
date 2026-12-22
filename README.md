@@ -104,7 +104,7 @@ All the tank settings are in `oil-tank-sensor.yaml`:
 
 - **Tank size:** `tank_width`, `tank_height`, `tank_length`, `tank_capacity` in the
   *Oil Level Gallons* lambda, plus the `47.0f` (sensor-to-tank-bottom distance), and the
-  `clamp` range (3"-47") on the distance sensor.
+  3"-47" limits in the distance sensor's `lambda` filter.
 - **Daily usage:** `daily_usage` in the *Oil Days Remaining* lambda (default 3 gal/day).
 - **Low-oil threshold:** `gallons < 50` in the *Oil Level Low* binary sensor.
 - **Update interval:** `update_interval` on the distance sensor (default `30min`).
@@ -114,7 +114,8 @@ All the tank settings are in `oil-tank-sensor.yaml`:
 | Symptom | Likely cause |
 |---|---|
 | `Found no devices` / `Boot timeout` | Unsoldered header, XSHUT not at 3V3, bad jumper, or no power |
-| Distance stuck at 3.0" | The sensor is reading under 3" and the clamp hides it. Check the target and mounting |
+| Distance stuck at 3.0" | The corrected reading is 3" or less and the limit hides it. Check the target and mounting |
+| Values show as unknown, log has `Range status` | The reading failed, often from a weak return. Check the lens and aim |
 | Readings 1-2" short on a bench target | Glossy surface (e.g. a phone screen) scatters the beam. Use a flat matte target |
 | WiFi `Handshake Failed` / `Auth Expired` | Wrong password, weak signal, or marginal USB power. Try `power_save_mode: none` under `wifi:` |
 | No readings at all | Target out of range (about 4 m max) or pointing at open air |
